@@ -1,0 +1,9 @@
+{
+	"id": "infographic-generator",
+	"name": "Infographic Generator",
+	"version": "1.0.0",
+	"minAppVersion": "0.15.0",
+	"description": "AI-powered infographic generator using @antv/infographic DSL syntax. Converts your markdown content to beautiful infographics.",
+	"author": "Obsidian User",
+	"isDesktopOnly": false
+}

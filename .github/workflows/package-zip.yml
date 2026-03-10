@@ -1,0 +1,63 @@
+name: Package Plugin Zip
+
+on:
+    workflow_dispatch:
+    push:
+        tags:
+            - "*"
+
+jobs:
+    package:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Build
+              run: npm run build
+
+            - name: Prepare package files
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  VERSION=$(node -p "require('./manifest.json').version")
+                  PLUGIN_ID=$(node -p "require('./manifest.json').id")
+                  OUT_DIR="dist/${PLUGIN_ID}-${VERSION}"
+                  mkdir -p "$OUT_DIR"
+
+                  cp main.js "$OUT_DIR/"
+                  cp manifest.json "$OUT_DIR/"
+                  cp styles.css "$OUT_DIR/"
+
+                  # Optional runtime data files (usually not part of releases)
+                  if [ -f data.json ]; then
+                    cp data.json "$OUT_DIR/"
+                  fi
+                  if [ -f data.js ]; then
+                    cp data.js "$OUT_DIR/"
+                  fi
+
+                  cd dist
+                  zip -r "${PLUGIN_ID}-${VERSION}.zip" "${PLUGIN_ID}-${VERSION}"
+
+            - name: Upload build artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: plugin-zip
+                  path: dist/*.zip
+
+            - name: Upload zip to release (tag push)
+              if: startsWith(github.ref, 'refs/tags/')
+              uses: softprops/action-gh-release@v2
+              with:
+                  files: dist/*.zip
